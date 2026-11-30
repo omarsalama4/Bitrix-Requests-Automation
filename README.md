@@ -19,6 +19,8 @@ Daily business and developer totals use the same deduplicated accepted-request r
 
 Run all offline regression tests with `npm test` or `node --test test/bitrix-partner-requests.test.mjs test/execution-state.test.mjs`. These tests use temporary local journals/locks; they do not open a browser, accept real requests, or send emails.
 
+Run `npm run test:e2e` with Playwright Chromium installed to verify both category tabs in a local browser fixture. If the Bitrix notification overlay intercepts a tab click, the automation activates that tab directly and still verifies the filtered grid response. Unrelated click failures surface as errors.
+
 The automation uses Playwright so it behaves like a real logged-in user. It also records network traffic for the Partner App so DevOps can later evaluate whether the same action can be moved to a direct HTTP/API implementation.
 
 ## What Was Validated
