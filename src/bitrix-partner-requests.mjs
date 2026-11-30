@@ -379,8 +379,7 @@ async function applyModernFilters(frame, category) {
   if (await reset.isVisible()) {
     await changeGridFilter(frame, () => reset.click(), {});
   }
-  const categoryButton = frame.locator(`.js-outer-filter[data-indicator="${category.value}"]`);
-  await changeGridFilter(frame, () => categoryButton.click(), { PARTNERSHIP: category.value });
+  await changeGridFilter(frame, () => clickCategoryTab(frame, category), { PARTNERSHIP: category.value });
   await changeGridFilter(frame, () => frame.locator('select[name="implementation-request-filter-APPLICATION_BUSY"]').selectOption('FREE'), {
     PARTNERSHIP: category.value, APPLICATION_BUSY: 'FREE',
   });
@@ -395,6 +394,23 @@ async function applyModernFilters(frame, category) {
   if (!(await personal.isChecked())) throw new Error('Personal request checkbox did not become checked.');
   synchronizedFilters.set(frame, category.value);
 }
+
+async function clickCategoryTab(frame, category) {
+  const tab = frame.locator(`.js-outer-filter[data-indicator="${category.value}"]`);
+  try {
+    await tab.click();
+  } catch (error) {
+    if (error.name !== 'TimeoutError' ||
+        !/bx-notice-main-wrapper bx-ninja[^\r\n]*intercepts pointer events/.test(error.message) ||
+        !(await tab.isVisible()) || !(await tab.isEnabled())) throw error;
+
+    // The notification can sit outside the app iframe and cover the tab.
+    log(`Bitrix notification blocked ${category.name}; activating its filter tab directly.`);
+    await tab.dispatchEvent('click', {}, { timeout: 5_000 });
+  }
+}
+
+export { clickCategoryTab };
 
 function gridResponseMatches(response, frame, expected, page = 1) {
   try {
@@ -665,7 +681,7 @@ async function findOwnAcceptedRequest(frame, record) {
   const category = CATEGORIES.find(item => item.name === record.request.category);
   if (!category) throw new Error('Journal category is unsupported.');
   await changeGridFilter(frame, () => frame.locator('.partner-implementation-request-list__filter-reset').click(), {});
-  await changeGridFilter(frame, () => frame.locator(`.js-outer-filter[data-indicator="${category.value}"]`).click(), { PARTNERSHIP: category.value });
+  await changeGridFilter(frame, () => clickCategoryTab(frame, category), { PARTNERSHIP: category.value });
   await frame.locator('.partner-implementation-request-list__filter-more-button').click();
   await changeGridFilter(frame, () => frame.locator('[data-filter-code="PERSONAL"] label').click(), { PARTNERSHIP: category.value, PERSONAL: 'Y' });
   await changeGridFilter(frame, () => frame.locator('select[name="implementation-request-filter-MY_OFFERS"]').selectOption('ALL'), { PARTNERSHIP: category.value, PERSONAL: 'Y', MY_OFFERS: 'ALL' });
